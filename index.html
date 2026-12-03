@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Y-Junction Radar Guard (WebUSB CH340)</title>
+  <title>Y-Junction Radar Guard (20cm Scale)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -14,18 +14,18 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 14px;
-      gap: 12px;
+      padding: 12px;
+      gap: 10px;
     }
     .glass-card {
       width: 100%;
-      max-width: 540px;
-      background: rgba(15, 23, 42, 0.68);
+      max-width: 560px;
+      background: rgba(15, 23, 42, 0.72);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 18px;
-      padding: 12px 16px;
+      padding: 11px 15px;
     }
     .header {
       display: flex;
@@ -33,58 +33,58 @@
       align-items: center;
       gap: 8px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 9px; }
     .dot {
       width: 10px; height: 10px; border-radius: 50%;
       background: #64748b; box-shadow: 0 0 8px #64748b;
     }
     .dot.live { background: #10b981; box-shadow: 0 0 10px #10b981; }
     .dot.demo { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
-    .title { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
-    .controls { display: flex; gap: 8px; }
+    .title { font-size: 14.5px; font-weight: 700; letter-spacing: 0.4px; }
+    .controls { display: flex; gap: 7px; }
     button {
       border: none;
       border-radius: 11px;
-      padding: 8px 13px;
-      font-size: 12.5px;
+      padding: 8px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      transition: transform 0.12s ease;
     }
-    button:active { transform: scale(0.96); }
+    button:active { transform: scale(0.95); }
     .btn-primary { background: #10b981; color: #03150e; }
     .btn-secondary { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
     .btn-secondary.active { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
 
     .radar-wrap {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       position: relative;
     }
     canvas {
       width: 100%;
-      aspect-ratio: 1 / 1;
+      aspect-ratio: 1 / 1.05;
       display: block;
-      background: radial-gradient(circle at 50% 88%, #0d1f2d 0%, #05080f 75%);
+      background: radial-gradient(circle at 50% 88%, #0d1f2d 0%, #05080f 78%);
       border-radius: 24px;
       border: 1px solid rgba(16, 185, 129, 0.25);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
     .telemetry-pills {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       justify-content: space-between;
       pointer-events: none;
     }
     .pill {
-      background: rgba(6, 10, 18, 0.82);
+      background: rgba(6, 10, 18, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 10px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: #94a3b8;
     }
@@ -93,17 +93,16 @@
     .status-banner {
       text-align: center;
       font-weight: 700;
-      font-size: 14.5px;
+      font-size: 14px;
       color: #34d399;
       background: rgba(16, 185, 129, 0.12);
       border-color: rgba(16, 185, 129, 0.35);
-      transition: all 0.2s ease;
     }
     .status-banner.danger {
       color: #fecaca;
-      background: rgba(239, 68, 68, 0.22);
+      background: rgba(239, 68, 68, 0.25);
       border-color: #ef4444;
-      animation: pulseAlert 0.65s infinite alternate;
+      animation: pulseAlert 0.6s infinite alternate;
     }
     @keyframes pulseAlert {
       from { transform: scale(1); }
@@ -125,9 +124,8 @@
       font-family: monospace;
       font-size: 11px;
       color: #64748b;
-      max-height: 54px;
-      overflow: hidden;
       white-space: nowrap;
+      overflow: hidden;
       text-overflow: ellipsis;
     }
   </style>
@@ -148,30 +146,30 @@
 
   <div class="radar-wrap">
     <div class="telemetry-pills">
-      <div class="pill">LEFT: <span id="leftVal">--</span> cm</div>
-      <div class="pill">ANGLE: <span id="angleVal">90</span>°</div>
-      <div class="pill">RIGHT: <span id="rightVal">--</span> cm</div>
+      <div class="pill">LEFT (-270°): <span id="leftVal">--</span> cm</div>
+      <div class="pill">DANGER: <span>≤10 cm</span></div>
+      <div class="pill">RIGHT (0°): <span id="rightVal">--</span> cm</div>
     </div>
-    <canvas id="radarCanvas" width="600" height="600"></canvas>
+    <canvas id="radarCanvas" width="640" height="670"></canvas>
   </div>
 
   <div class="glass-card status-banner" id="statusBanner">
-    SAFE — Junction Clear
+    SAFE — Road Clear (20 cm Range)
   </div>
 
   <div class="glass-card sliders" id="demoControls">
     <div class="slider-row">
-      <span>Left Car Dist</span>
-      <input type="range" id="leftSlider" min="5" max="95" value="75" />
+      <span>Left Road (0–20 cm)</span>
+      <input type="range" id="leftSlider" min="1" max="22" value="18" />
     </div>
     <div class="slider-row">
-      <span>Right Car Dist</span>
-      <input type="range" id="rightSlider" min="5" max="95" value="75" />
+      <span>Right Road (0–20 cm)</span>
+      <input type="range" id="rightSlider" min="1" max="22" value="18" />
     </div>
   </div>
 
   <div class="glass-card log-box" id="serialLog">
-    USB: Close ArduinoDroid first, plug OTG, then tap Connect USB.
+    Ready: Max Road 20 cm | Danger Zone ≤ 10 cm
   </div>
 
   <script>
@@ -187,12 +185,19 @@
     const rightSlider = document.getElementById('rightSlider');
     const leftVal = document.getElementById('leftVal');
     const rightVal = document.getElementById('rightVal');
-    const angleVal = document.getElementById('angleVal');
     const serialLog = document.getElementById('serialLog');
 
-    let currentAngle = 90;
-    let leftCarDist = 100;
-    let rightCarDist = 100;
+    const MAX_ROAD_CM = 20;
+    const DANGER_CM = 10;
+
+    // Target vs Smoothly Interpolated values (prevents car teleportation)
+    let targetAngle = 90;
+    let smoothAngle = 90;
+    let targetLeftDist = 25;
+    let smoothLeftDist = 25;
+    let targetRightDist = 25;
+    let smoothRightDist = 25;
+
     let collisionAlert = false;
     let demoMode = false;
     let soundEnabled = false;
@@ -203,19 +208,19 @@
     function playWarningBeep() {
       if (!soundEnabled) return;
       const now = performance.now();
-      if (now - lastBeep < 320) return;
+      if (now - lastBeep < 300) return;
       lastBeep = now;
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(950, audioCtx.currentTime);
       gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.15);
+      osc.stop(audioCtx.currentTime + 0.14);
     }
 
     soundBtn.addEventListener('click', () => {
@@ -228,34 +233,24 @@
       demoMode = !demoMode;
       demoBtn.classList.toggle('active', demoMode);
       demoControls.classList.toggle('show', demoMode);
-      if (demoMode) {
-        connDot.className = 'dot demo';
-        serialLog.textContent = 'Demo Mode: Slide car distances below 15 cm to test alert.';
-      } else {
-        connDot.className = 'dot';
-      }
+      connDot.className = demoMode ? 'dot demo' : 'dot';
     });
 
-    // Pure-JS WebUSB CH340 Driver (Works on Android Chrome over OTG)
     async function connectCH340WebUSB() {
       const device = await navigator.usb.requestDevice({
         filters: [
-          { vendorId: 0x1A86 }, // QinHeng CH340 / CH341 (Arduino Uno Clones)
-          { vendorId: 0x2341 }, // Official Arduino
-          { vendorId: 0x0403 }, // FTDI
-          { vendorId: 0x10C4 }  // CP2102
+          { vendorId: 0x1A86 },
+          { vendorId: 0x2341 },
+          { vendorId: 0x0403 },
+          { vendorId: 0x10C4 }
         ]
       });
 
       await device.open();
-      if (device.configuration === null) {
-        await device.selectConfiguration(1);
-      }
-
+      if (device.configuration === null) await device.selectConfiguration(1);
       const iface = device.configuration.interfaces[0];
       await device.claimInterface(iface.interfaceNumber);
 
-      // Initialize CH340 UART at 9600 baud (8N1)
       if (device.vendorId === 0x1A86) {
         await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0xA1, value: 0x0000, index: 0x0000 });
         await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0x9A, value: 0x1312, index: 0xB202 });
@@ -263,16 +258,15 @@
         await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0xA4, value: 0x00DF, index: 0x0000 });
       }
 
-      const alt = iface.alternates[0];
-      const inEndpoint = alt.endpoints.find(e => e.direction === 'in' && e.type === 'bulk');
-      if (!inEndpoint) throw new Error('No bulk IN endpoint found on USB adapter.');
+      const inEndpoint = iface.alternates[0].endpoints.find(e => e.direction === 'in' && e.type === 'bulk');
+      if (!inEndpoint) throw new Error('No bulk IN endpoint found.');
 
       demoMode = false;
       demoBtn.classList.remove('active');
       demoControls.classList.remove('show');
       connDot.className = 'dot live';
       connectBtn.textContent = 'Connected';
-      serialLog.textContent = 'Connected via WebUSB (' + (device.productName || 'Arduino Uno') + ')';
+      serialLog.textContent = 'Connected: ' + (device.productName || 'Arduino Uno');
 
       const decoder = new TextDecoder();
       let buffer = '';
@@ -294,13 +288,10 @@
       }
     }
 
-    // Standard Web Serial Fallback (Desktop Chrome / Edge)
     async function connectWebSerial() {
       const port = await navigator.serial.requestPort();
       await port.open({ baudRate: 9600 });
       demoMode = false;
-      demoBtn.classList.remove('active');
-      demoControls.classList.remove('show');
       connDot.className = 'dot live';
       connectBtn.textContent = 'Connected';
 
@@ -327,153 +318,197 @@
 
     connectBtn.addEventListener('click', async () => {
       try {
-        if ('usb' in navigator) {
-          await connectCH340WebUSB();
-        } else if ('serial' in navigator) {
-          await connectWebSerial();
-        } else {
-          alert('Neither WebUSB nor Web Serial is supported in this browser. Open in Chrome on Android.');
-        }
+        if ('usb' in navigator) await connectCH340WebUSB();
+        else if ('serial' in navigator) await connectWebSerial();
+        else alert('Open in Chrome on Android for WebUSB OTG support.');
       } catch (err) {
         serialLog.textContent = 'USB Error: ' + err.message;
       }
     });
 
     function parseTelemetry(line) {
-      // Format 1: Dual-road radar telemetry -> A:135,D:12,ALERT:1
       const m = line.match(/A:(\d+),D:(\d+),ALERT:(\d)/);
       if (m) {
-        currentAngle = parseInt(m[1], 10);
+        targetAngle = parseInt(m[1], 10);
         const dist = parseInt(m[2], 10);
         collisionAlert = m[3] === '1';
-        if (currentAngle >= 100) leftCarDist = dist;
-        else if (currentAngle <= 80) rightCarDist = dist;
-        return;
-      }
-
-      // Format 2: Single-sensor test sketch -> Distance: 8 cm
-      const dMatch = line.match(/Distance:\s*(\d+)/i);
-      if (dMatch) {
-        const dist = Math.min(100, parseInt(dMatch[1], 10));
-        currentAngle = 145;
-        leftCarDist = dist;
-        rightCarDist = 100;
-        collisionAlert = (dist > 0 && dist <= 10);
+        if (targetAngle >= 100) targetLeftDist = dist;
+        else if (targetAngle <= 80) targetRightDist = dist;
       }
     }
 
-    function drawCar(x, y, rot, color) {
+    function drawCar(x, y, rot, inDanger, baseColor) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rot);
 
-      ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 18;
+      const bodyColor = inDanger ? '#ef4444' : baseColor;
+      ctx.fillStyle = bodyColor;
+      ctx.shadowColor = bodyColor;
+      ctx.shadowBlur = inDanger ? 26 : 16;
+
+      // Larger, detailed car chassis
       ctx.beginPath();
-      ctx.roundRect(-15, -26, 30, 52, 8);
+      ctx.roundRect(-20, -34, 40, 68, 10);
       ctx.fill();
 
+      // Windshield
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#090d16';
       ctx.beginPath();
-      ctx.roundRect(-11, -10, 22, 13, 3);
+      ctx.roundRect(-14, -12, 28, 16, 4);
       ctx.fill();
 
+      // Rear window
+      ctx.beginPath();
+      ctx.roundRect(-13, 12, 26, 10, 3);
+      ctx.fill();
+
+      // Headlights pointing toward junction
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-11, 21, 6, 4);
-      ctx.fillRect(5, 21, 6, 4);
+      ctx.fillRect(-15, 28, 8, 5);
+      ctx.fillRect(7, 28, 8, 5);
+
       ctx.restore();
     }
 
     function render() {
       if (demoMode) {
-        currentAngle += sweepDir * 1.8;
-        if (currentAngle >= 155) sweepDir = -1;
-        if (currentAngle <= 25) sweepDir = 1;
-        leftCarDist = parseInt(leftSlider.value, 10);
-        rightCarDist = parseInt(rightSlider.value, 10);
-        collisionAlert = (leftCarDist <= 15 && rightCarDist <= 15);
+        targetAngle += sweepDir * 1.4;
+        if (targetAngle >= 145) sweepDir = -1;
+        if (targetAngle <= 35) sweepDir = 1;
+        targetLeftDist = parseInt(leftSlider.value, 10);
+        targetRightDist = parseInt(rightSlider.value, 10);
+        collisionAlert = (targetLeftDist <= DANGER_CM && targetRightDist <= DANGER_CM);
       }
 
-      angleVal.textContent = Math.round(currentAngle);
-      leftVal.textContent = leftCarDist < 90 ? leftCarDist : '--';
-      rightVal.textContent = rightCarDist < 90 ? rightCarDist : '--';
+      // Smooth interpolation (lerp) so cars & beam glide smoothly instead of teleporting
+      smoothAngle += (targetAngle - smoothAngle) * 0.14;
+      smoothLeftDist += (targetLeftDist - smoothLeftDist) * 0.12;
+      smoothRightDist += (targetRightDist - smoothRightDist) * 0.12;
+
+      leftVal.textContent = targetLeftDist <= MAX_ROAD_CM ? targetLeftDist : '--';
+      rightVal.textContent = targetRightDist <= MAX_ROAD_CM ? targetRightDist : '--';
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const ox = 300;
-      const oy = 535;
+      const ox = 320;
+      const oy = 595;
+      const maxRadius = 510; // Big road length representing 20 cm
+      const dangerRadiusPx = maxRadius * (DANGER_CM / MAX_ROAD_CM); // Halfway = 10 cm
 
-      // Concentric Radar Arcs
-      ctx.strokeStyle = collisionAlert ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.16)';
-      ctx.lineWidth = 1.5;
-      for (let r = 110; r <= 440; r += 110) {
-        ctx.beginPath();
-        ctx.arc(ox, oy, r, Math.PI, 2 * Math.PI);
-        ctx.stroke();
-      }
-
-      // Y-Junction Roads
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#172234';
-      ctx.lineWidth = 80;
+      // 20 cm Outer Radar Arc & 10 cm Danger Zone Ring
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.18)';
       ctx.beginPath();
-      ctx.moveTo(ox, oy - 42);
-      ctx.lineTo(ox - 240, oy - 365);
-      ctx.moveTo(ox, oy - 42);
-      ctx.lineTo(ox + 240, oy - 365);
+      ctx.arc(ox, oy, maxRadius, Math.PI, 2 * Math.PI);
       ctx.stroke();
 
-      // Road Center Dashes
-      ctx.setLineDash([14, 14]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 3;
+      // Highlighted 10 cm Danger Zone Fill + Dashed Ring
+      ctx.fillStyle = collisionAlert ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.06)';
       ctx.beginPath();
-      ctx.moveTo(ox, oy - 42);
-      ctx.lineTo(ox - 240, oy - 365);
-      ctx.moveTo(ox, oy - 42);
-      ctx.lineTo(ox + 240, oy - 365);
+      ctx.moveTo(ox, oy);
+      ctx.arc(ox, oy, dangerRadiusPx, Math.PI, 2 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = collisionAlert ? 'rgba(239, 68, 68, 0.75)' : 'rgba(239, 68, 68, 0.35)';
+      ctx.beginPath();
+      ctx.arc(ox, oy, dangerRadiusPx, Math.PI, 2 * Math.PI);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Sweeping Radar Beam
-      const rad = (currentAngle * Math.PI) / 180;
-      const bx = ox + Math.cos(rad) * 440;
-      const by = oy - Math.sin(rad) * 440;
+      // Distance Labels on Canvas
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.75)';
+      ctx.font = 'bold 12px system-ui';
+      ctx.fillText('10 cm DANGER ZONE', ox - 56, oy - dangerRadiusPx - 8);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.fillText('20 cm MAX', ox - 32, oy - maxRadius - 8);
+
+      // Big Y-Junction Roads (Wider & Longer)
+      const leftEndX = ox - 295;
+      const leftEndY = oy - 425;
+      const rightEndX = ox + 295;
+      const rightEndY = oy - 425;
+
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#162133';
+      ctx.lineWidth = 108;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(leftEndX, leftEndY);
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(rightEndX, rightEndY);
+      ctx.stroke();
+
+      // Road Edge Borders
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 112;
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(leftEndX, leftEndY);
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(rightEndX, rightEndY);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Center Lane Dashes
+      ctx.setLineDash([16, 16]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(leftEndX, leftEndY);
+      ctx.moveTo(ox, oy - 35);
+      ctx.lineTo(rightEndX, rightEndY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Smooth Sweeping Radar Beam
+      const rad = (smoothAngle * Math.PI) / 180;
+      const bx = ox + Math.cos(rad) * maxRadius;
+      const by = oy - Math.sin(rad) * maxRadius;
       const beamGrad = ctx.createLinearGradient(ox, oy, bx, by);
-      beamGrad.addColorStop(0, collisionAlert ? 'rgba(239, 68, 68, 0.65)' : 'rgba(16, 185, 129, 0.6)');
+      beamGrad.addColorStop(0, collisionAlert ? 'rgba(239, 68, 68, 0.7)' : 'rgba(16, 185, 129, 0.65)');
       beamGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
       ctx.strokeStyle = beamGrad;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
       ctx.lineTo(bx, by);
       ctx.stroke();
 
-      // Left & Right Cars
-      if (leftCarDist < 90) {
-        const t = Math.max(0.14, Math.min(1, leftCarDist / 90));
-        drawCar(ox - 230 * t, (oy - 52) - 310 * t, -0.64, collisionAlert ? '#ef4444' : '#38bdf8');
-      }
-      if (rightCarDist < 90) {
-        const t = Math.max(0.14, Math.min(1, rightCarDist / 90));
-        drawCar(ox + 230 * t, (oy - 52) - 310 * t, 0.64, collisionAlert ? '#ef4444' : '#f59e0b');
+      // Smoothly Gliding Left Car (-270° / 90° lane)
+      if (smoothLeftDist <= MAX_ROAD_CM + 1.5) {
+        const t = Math.max(0.08, Math.min(1, smoothLeftDist / MAX_ROAD_CM));
+        const cx = ox + (leftEndX - ox) * t;
+        const cy = (oy - 45) + (leftEndY - (oy - 45)) * t;
+        drawCar(cx, cy, -0.61, targetLeftDist <= DANGER_CM, '#38bdf8');
       }
 
-      // Sensor Hub
+      // Smoothly Gliding Right Car (0° / 360° lane)
+      if (smoothRightDist <= MAX_ROAD_CM + 1.5) {
+        const t = Math.max(0.08, Math.min(1, smoothRightDist / MAX_ROAD_CM));
+        const cx = ox + (rightEndX - ox) * t;
+        const cy = (oy - 45) + (rightEndY - (oy - 45)) * t;
+        drawCar(cx, cy, 0.61, targetRightDist <= DANGER_CM, '#f59e0b');
+      }
+
+      // Junction Sensor Hub
       ctx.fillStyle = collisionAlert ? '#ef4444' : '#10b981';
       ctx.beginPath();
-      ctx.arc(ox, oy, 14, 0, Math.PI * 2);
+      ctx.arc(ox, oy, 16, 0, Math.PI * 2);
       ctx.fill();
 
-      // Status Update
+      // Collision Warning Status
       if (collisionAlert) {
         statusBanner.className = 'glass-card status-banner danger';
-        statusBanner.textContent = '⚠️ COLLISION WARNING — OBJECT IN DANGER ZONE!';
+        statusBanner.textContent = '⚠️ COLLISION DANGER — BOTH CARS WITHIN 10 CM!';
         playWarningBeep();
       } else {
         statusBanner.className = 'glass-card status-banner';
-        statusBanner.textContent = `SAFE — Scanning (${Math.round(currentAngle)}°)`;
+        statusBanner.textContent = `SAFE — Scanning Junction (${Math.round(smoothAngle)}°)`;
       }
 
       requestAnimationFrame(render);
