@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Y-Junction Radar Guard</title>
+  <title>Y-Junction Radar Guard (WebUSB CH340)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -20,7 +20,7 @@
     .glass-card {
       width: 100%;
       max-width: 540px;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(15, 23, 42, 0.68);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.09);
@@ -80,7 +80,7 @@
       pointer-events: none;
     }
     .pill {
-      background: rgba(6, 10, 18, 0.78);
+      background: rgba(6, 10, 18, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.1);
       padding: 6px 11px;
       border-radius: 10px;
@@ -162,16 +162,16 @@
   <div class="glass-card sliders" id="demoControls">
     <div class="slider-row">
       <span>Left Car Dist</span>
-      <input type="range" id="leftSlider" min="10" max="95" value="75" />
+      <input type="range" id="leftSlider" min="5" max="95" value="75" />
     </div>
     <div class="slider-row">
       <span>Right Car Dist</span>
-      <input type="range" id="rightSlider" min="10" max="95" value="75" />
+      <input type="range" id="rightSlider" min="5" max="95" value="75" />
     </div>
   </div>
 
   <div class="glass-card log-box" id="serialLog">
-    Serial: Waiting for USB OTG connection or Demo mode...
+    USB: Close ArduinoDroid first, plug OTG, then tap Connect USB.
   </div>
 
   <script>
@@ -203,19 +203,19 @@
     function playWarningBeep() {
       if (!soundEnabled) return;
       const now = performance.now();
-      if (now - lastBeep < 350) return;
+      if (now - lastBeep < 320) return;
       lastBeep = now;
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+      osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.16);
+      osc.stop(audioCtx.currentTime + 0.15);
     }
 
     soundBtn.addEventListener('click', () => {
@@ -230,44 +230,109 @@
       demoControls.classList.toggle('show', demoMode);
       if (demoMode) {
         connDot.className = 'dot demo';
-        serialLog.textContent = 'Demo Mode: Use sliders below to move cars toward junction.';
+        serialLog.textContent = 'Demo Mode: Slide car distances below 15 cm to test alert.';
       } else {
         connDot.className = 'dot';
       }
     });
 
-    connectBtn.addEventListener('click', async () => {
-      if (!('serial' in navigator)) {
-        alert('Web Serial API is not supported here. Open via http://localhost:8080 in Chrome/Helium on Android.');
-        return;
+    // Pure-JS WebUSB CH340 Driver (Works on Android Chrome over OTG)
+    async function connectCH340WebUSB() {
+      const device = await navigator.usb.requestDevice({
+        filters: [
+          { vendorId: 0x1A86 }, // QinHeng CH340 / CH341 (Arduino Uno Clones)
+          { vendorId: 0x2341 }, // Official Arduino
+          { vendorId: 0x0403 }, // FTDI
+          { vendorId: 0x10C4 }  // CP2102
+        ]
+      });
+
+      await device.open();
+      if (device.configuration === null) {
+        await device.selectConfiguration(1);
       }
-      try {
-        const port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 9600 });
-        demoMode = false;
-        demoBtn.classList.remove('active');
-        demoControls.classList.remove('show');
-        connDot.className = 'dot live';
-        connectBtn.textContent = 'Connected';
 
-        const decoder = new TextDecoderStream();
-        port.readable.pipeTo(decoder.writable);
-        const reader = decoder.readable.getReader();
-        let buffer = '';
+      const iface = device.configuration.interfaces[0];
+      await device.claimInterface(iface.interfaceNumber);
 
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += value;
+      // Initialize CH340 UART at 9600 baud (8N1)
+      if (device.vendorId === 0x1A86) {
+        await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0xA1, value: 0x0000, index: 0x0000 });
+        await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0x9A, value: 0x1312, index: 0xB202 });
+        await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0x9A, value: 0x0F2C, index: 0x0008 });
+        await device.controlTransferOut({ requestType: 'vendor', recipient: 'device', request: 0xA4, value: 0x00DF, index: 0x0000 });
+      }
+
+      const alt = iface.alternates[0];
+      const inEndpoint = alt.endpoints.find(e => e.direction === 'in' && e.type === 'bulk');
+      if (!inEndpoint) throw new Error('No bulk IN endpoint found on USB adapter.');
+
+      demoMode = false;
+      demoBtn.classList.remove('active');
+      demoControls.classList.remove('show');
+      connDot.className = 'dot live';
+      connectBtn.textContent = 'Connected';
+      serialLog.textContent = 'Connected via WebUSB (' + (device.productName || 'Arduino Uno') + ')';
+
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (device.opened) {
+        const result = await device.transferIn(inEndpoint.endpointNumber, 64);
+        if (result.status === 'ok' && result.data) {
+          buffer += decoder.decode(result.data, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop();
           for (const raw of lines) {
-            const line = raw.trim();
+            const line = raw.replace(/\r/g, '').trim();
             if (line) {
               serialLog.textContent = 'RX: ' + line;
               parseTelemetry(line);
             }
           }
+        }
+      }
+    }
+
+    // Standard Web Serial Fallback (Desktop Chrome / Edge)
+    async function connectWebSerial() {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+      demoMode = false;
+      demoBtn.classList.remove('active');
+      demoControls.classList.remove('show');
+      connDot.className = 'dot live';
+      connectBtn.textContent = 'Connected';
+
+      const decoder = new TextDecoderStream();
+      port.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const raw of lines) {
+          const line = raw.replace(/\r/g, '').trim();
+          if (line) {
+            serialLog.textContent = 'RX: ' + line;
+            parseTelemetry(line);
+          }
+        }
+      }
+    }
+
+    connectBtn.addEventListener('click', async () => {
+      try {
+        if ('usb' in navigator) {
+          await connectCH340WebUSB();
+        } else if ('serial' in navigator) {
+          await connectWebSerial();
+        } else {
+          alert('Neither WebUSB nor Web Serial is supported in this browser. Open in Chrome on Android.');
         }
       } catch (err) {
         serialLog.textContent = 'USB Error: ' + err.message;
@@ -275,14 +340,26 @@
     });
 
     function parseTelemetry(line) {
+      // Format 1: Dual-road radar telemetry -> A:135,D:12,ALERT:1
       const m = line.match(/A:(\d+),D:(\d+),ALERT:(\d)/);
-      if (!m) return;
-      currentAngle = parseInt(m[1], 10);
-      const dist = parseInt(m[2], 10);
-      collisionAlert = m[3] === '1';
+      if (m) {
+        currentAngle = parseInt(m[1], 10);
+        const dist = parseInt(m[2], 10);
+        collisionAlert = m[3] === '1';
+        if (currentAngle >= 100) leftCarDist = dist;
+        else if (currentAngle <= 80) rightCarDist = dist;
+        return;
+      }
 
-      if (currentAngle >= 100) leftCarDist = dist;
-      else if (currentAngle <= 80) rightCarDist = dist;
+      // Format 2: Single-sensor test sketch -> Distance: 8 cm
+      const dMatch = line.match(/Distance:\s*(\d+)/i);
+      if (dMatch) {
+        const dist = Math.min(100, parseInt(dMatch[1], 10));
+        currentAngle = 145;
+        leftCarDist = dist;
+        rightCarDist = 100;
+        collisionAlert = (dist > 0 && dist <= 10);
+      }
     }
 
     function drawCar(x, y, rot, color) {
@@ -316,7 +393,7 @@
         if (currentAngle <= 25) sweepDir = 1;
         leftCarDist = parseInt(leftSlider.value, 10);
         rightCarDist = parseInt(rightSlider.value, 10);
-        collisionAlert = (leftCarDist <= 38 && rightCarDist <= 38);
+        collisionAlert = (leftCarDist <= 15 && rightCarDist <= 15);
       }
 
       angleVal.textContent = Math.round(currentAngle);
@@ -328,7 +405,7 @@
       const oy = 535;
 
       // Concentric Radar Arcs
-      ctx.strokeStyle = collisionAlert ? 'rgba(239, 68, 68, 0.22)' : 'rgba(16, 185, 129, 0.16)';
+      ctx.strokeStyle = collisionAlert ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.16)';
       ctx.lineWidth = 1.5;
       for (let r = 110; r <= 440; r += 110) {
         ctx.beginPath();
@@ -392,7 +469,7 @@
       // Status Update
       if (collisionAlert) {
         statusBanner.className = 'glass-card status-banner danger';
-        statusBanner.textContent = '⚠️ COLLISION WARNING — BOTH ROADS OCCUPIED!';
+        statusBanner.textContent = '⚠️ COLLISION WARNING — OBJECT IN DANGER ZONE!';
         playWarningBeep();
       } else {
         statusBanner.className = 'glass-card status-banner';
